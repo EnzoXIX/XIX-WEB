@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XIX</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#c9c9c9;color:#111;height:100vh}
+button{font:inherit;cursor:pointer}.hide{display:none!important}
+#auth{display:flex;align-items:center;justify-content:center;height:100%}
+.card{background:#e0e0e0;padding:32px;border-radius:16px;width:360px;max-width:92vw;text-align:center}
+.card img{width:90px}.card h2{margin:8px 0 16px}
+.card input{width:100%;padding:11px;margin:5px 0;border:1px solid #bbb;border-radius:8px;font:inherit}
+.btn{width:100%;padding:11px;margin:5px 0;border:0;border-radius:8px;background:#7c3aed;color:#fff;font-weight:600}
+.btn.alt{background:#fff;color:#111;border:1px solid #bbb;display:block;text-decoration:none}
+.sep{margin:12px 0;color:#666;font-size:13px}.err{color:#b00020;min-height:20px;font-size:14px}
+.link{background:none;border:0;color:#7c3aed;text-decoration:underline;margin-top:8px}
+#app{display:flex;height:100%}
+aside{width:210px;background:#d4d4d4;padding:10px;display:flex;flex-direction:column;border-right:6px solid #c9c9c9}
+.logo{font-size:26px;font-weight:800;display:flex;align-items:center;gap:6px}.logo img{height:28px}
+.nav{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;font-size:18px;font-weight:700;color:#777;border-radius:6px}
+.nav.on{background:#bdbdbd;color:#fff}.sp{flex:1}.bot{font-size:15px;padding:8px 10px;color:#222}
+main{flex:1;display:flex;flex-direction:column;background:#e0e0e0}
+#feed{flex:1;overflow:auto;padding:24px}
+#hero{text-align:center;margin-top:60px}#hero img{width:130px}#hero h1{margin:6px 0}#hero p{color:#444;font-weight:600}
+.m{max-width:760px;margin:10px auto;padding:12px 16px;border-radius:12px;white-space:pre-wrap;line-height:1.5}
+.m.user{background:#7c3aed;color:#fff;margin-left:auto}.m.assistant{background:#fff}
+#bar{display:flex;gap:10px;padding:10px;background:#c4c4c4;align-items:center}
+#bar input{flex:1;padding:12px;border:0;border-radius:10px;font:inherit}
+#send{background:#7c3aed;color:#fff;border:0;border-radius:10px;width:44px;height:40px;font-size:18px}
+@media(max-width:640px){aside{width:64px}.t{display:none}}
+</style></head><body>
+<div id="auth" class="hide"><div class="card">
+<img src="/static/logo.png" alt="XIX"><h2 id="atitle">Connexion</h2>
+<div id="oauth"><button class="btn alt" id="gg">Continuer avec Google</button>
+<button class="btn alt" id="ms">Continuer avec Microsoft</button><div class="sep">— ou avec ton email —</div></div>
+<input id="name" class="hide" placeholder="Nom">
+<input id="email" type="email" placeholder="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Mot de passe (8 caractères minimum)">
+<label style="display:block;text-align:left;font-size:13px;margin:2px 0 6px"><input type="checkbox" id="show" style="width:auto;margin-right:6px">Afficher le mot de passe</label>
+<div class="err" id="err"></div>
+<button class="btn" id="go">Se connecter</button>
+<button class="link" id="sw">Pas de compte ? Créer un compte</button></div></div>
+
+<div id="app" class="hide">
+<aside><div class="logo">XIX<img src="/static/logo.png" alt=""></div>
+<button class="nav on" data-m="creer">＋ <span class="t">Créer</span></button>
+<button class="nav" data-m="image">🖼 <span class="t">Image</span></button>
+<button class="nav" data-m="3d">🧊 <span class="t"> Modèle 3D</span></button>
+<div class="sp"></div>
+<div class="bot">📁 <span class="t">Projets</span></div>
+<button class="nav bot" id="hist" style="font-weight:400;color:#222">🕘 <span class="t">Historique</span></button>
+<button class="nav bot" id="clear" style="font-weight:400;color:#222">⚙ <span class="t">Effacer l'historique</span></button>
+<div class="bot">❓ <span class="t">Aide</span></div>
+<div class="bot">👤 <b id="uname"></b><br><small class="t">Plan Gratuit</small></div>
+<button class="link" id="out">Se déconnecter</button></aside>
+<main><div id="feed"><div id="hero"><img src="/static/logo.png" alt="">
+<h1>Que veux-tu créer ?</h1><p>Décris ton idée et XIX la transforme en projet.</p></div></div>
+<div id="bar"><input id="msg" placeholder="Décris ce que tu souhaites créer..."><button id="send">➤</button></div></main></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);let mode="creer",reg=false,sb=null,token="";
+const api=(u,b)=>fetch(u,{method:b?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:b?JSON.stringify(b):undefined}).then(r=>r.json().then(j=>({ok:r.ok,...j})));
+function add(role,text){$("hero")?.remove();const d=document.createElement("div");d.className="m "+role;d.textContent=text;$("feed").append(d);$("feed").scrollTop=1e9;return d}
+function show(user){const on=!!user;$("auth").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);
+  if(on)$("uname").textContent=user.user_metadata?.name||user.user_metadata?.full_name||user.email}
+async function init(){
+  const c=await fetch("/api/config").then(r=>r.json());
+  if(!c.url||!c.anon){$("auth").classList.remove("hide");$("err").textContent="Supabase non configuré sur le serveur (SUPABASE_URL / SUPABASE_ANON_KEY).";return}
+  sb=supabase.createClient(c.url,c.anon);
+  const {data}=await sb.auth.getSession();token=data.session?.access_token||"";show(data.session?.user);
+  sb.auth.onAuthStateChange((_e,s)=>{token=s?.access_token||"";show(s?.user)});
+}
+$("sw").onclick=()=>{reg=!reg;$("name").classList.toggle("hide",!reg);$("atitle").textContent=reg?"Créer un compte":"Connexion";
+  $("go").textContent=reg?"Créer mon compte":"Se connecter";$("sw").textContent=reg?"Déjà un compte ? Se connecter":"Pas de compte ? Créer un compte";$("err").textContent=""};
+$("go").onclick=async()=>{if(!sb)return;const email=$("email").value.trim(),password=$("pw").value;
+  if(password.length<8){$("err").textContent="Mot de passe : 8 caractères minimum.";return}
+  const r=reg?await sb.auth.signUp({email,password,options:{data:{name:$("name").value.trim()}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)$("err").textContent=r.error.message;
+  else if(reg&&!r.data.session)$("err").textContent="Compte créé : vérifie ta boîte mail pour confirmer, puis connecte-toi.";};
+const oauth=p=>async()=>{if(!sb)return;const r=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin,scopes:p==="azure"?"email":undefined}});if(r.error)$("err").textContent=r.error.message};
+$("gg").onclick=oauth("google");$("ms").onclick=oauth("azure");
+$("show").onchange=()=>{$("pw").type=$("show").checked?"text":"password"};
+$("pw").onkeydown=e=>e.key==="Enter"&&$("go").click();
+$("out").onclick=async()=>{await sb.auth.signOut();location.href="/"};
+document.querySelectorAll(".nav[data-m]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav[data-m]").forEach(x=>x.classList.remove("on"));b.classList.add("on");mode=b.dataset.m});
+async function send(){const t=$("msg").value.trim();if(!t)return;$("msg").value="";add("user",t);const w=add("assistant","…");
+  const r=await api("/api/chat",{mode,message:t});w.textContent=r.ok?r.reply:"⚠ "+r.error}
+$("send").onclick=send;$("msg").onkeydown=e=>e.key==="Enter"&&send();
+$("hist").onclick=async()=>{const r=await api("/api/history");$("feed").innerHTML="";(r.messages||[]).forEach(m=>add(m.role,m.content));if(!(r.messages||[]).length)add("assistant","Aucun historique.")};
+$("clear").onclick=async()=>{if(confirm("Effacer tout l'historique ?")){await api("/api/history/clear",{});$("feed").innerHTML="";add("assistant","Historique effacé.")}};
+init();
+</script></body></html>
