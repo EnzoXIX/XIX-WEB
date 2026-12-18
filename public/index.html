@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XIX - test</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:700px;margin:20px auto;padding:0 12px}
+textarea{width:100%;box-sizing:border-box}
+pre{white-space:pre-wrap;background:#f1f0fa;color:#19172f;padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>XIX</h1>
+<p>Page de test : remplace-la par ton interface.</p>
+<textarea id="q" rows="3" placeholder="Ta demande"></textarea>
+<p><input id="f" type="file" accept="image/*,video/*"> <button id="ok">Envoyer</button></p>
+<pre id="r"></pre>
+<script src="xix.js"></script>
+<script>
+document.getElementById("ok").onclick = async () => {
+  const r = document.getElementById("r");
+  r.textContent = "XIX réfléchit...";
+  try {
+    r.textContent = await XIX.envoyer(document.getElementById("q").value, document.getElementById("f").files[0]);
+  } catch (e) {
+    r.textContent = e.message;
+  }
+};
+</script>
+</body>
+</html>
