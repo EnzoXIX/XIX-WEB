@@ -1,0 +1,42 @@
+[
+  {
+    "demande": "Crée un cube",
+    "reponse": "```python\nimport bpy\n\nbpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 1))\ncube = bpy.context.active_object\ncube.name = \"MonCube\"\n```\nColle ce script dans Blender > Scripting > New > Run Script. Change size pour modifier la taille."
+  },
+  {
+    "demande": "Crée une sphère rouge",
+    "reponse": "```python\nimport bpy\n\ndef couleur(obj, r, g, b):\n    mat = bpy.data.materials.new(name=obj.name + \"_mat\")\n    mat.diffuse_color = (r, g, b, 1)\n    obj.data.materials.append(mat)\n\nbpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, 0, 1))\nsphere = bpy.context.active_object\nsphere.name = \"SphereRouge\"\ncouleur(sphere, 1, 0, 0)\n```\nLa sphère est posée sur le sol (z = rayon). Les valeurs 1, 0, 0 sont le rouge, le vert et le bleu."
+  },
+  {
+    "demande": "Crée un cylindre haut de 3 mètres",
+    "reponse": "```python\nimport bpy\n\nbpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=3, location=(0, 0, 1.5))\ncylindre = bpy.context.active_object\ncylindre.name = \"Cylindre\"\n```\nLe centre est à z = 1.5 pour que le cylindre touche le sol. depth est la hauteur."
+  },
+  {
+    "demande": "Crée une table avec 4 pieds",
+    "reponse": "```python\nimport bpy\n\ndef couleur(obj, r, g, b):\n    mat = bpy.data.materials.new(name=obj.name + \"_mat\")\n    mat.diffuse_color = (r, g, b, 1)\n    obj.data.materials.append(mat)\n\nbpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.75))\nplateau = bpy.context.active_object\nplateau.name = \"Plateau\"\nplateau.scale = (2, 1, 0.1)\ncouleur(plateau, 0.5, 0.3, 0.1)\n\nfor x in (-0.9, 0.9):\n    for y in (-0.4, 0.4):\n        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, 0.35))\n        pied = bpy.context.active_object\n        pied.name = \"Pied\"\n        pied.scale = (0.1, 0.1, 0.7)\n        couleur(pied, 0.4, 0.25, 0.1)\n```\nLe plateau est un cube aplati, et une double boucle place les 4 pieds aux coins. Change les nombres de scale pour agrandir la table."
+  },
+  {
+    "demande": "Fais un escalier de 5 marches",
+    "reponse": "```python\nimport bpy\n\nnombre = 5\nfor i in range(nombre):\n    bpy.ops.mesh.primitive_cube_add(size=1, location=(i, 0, (i + 1) * 0.25))\n    marche = bpy.context.active_object\n    marche.name = \"Marche_\" + str(i)\n    marche.scale = (1, 2, (i + 1) * 0.5)\n```\nChaque marche avance de 1 sur X et devient plus haute. Change nombre pour avoir plus ou moins de marches."
+  },
+  {
+    "demande": "Fais une spirale en hélice avec des sphères",
+    "reponse": "```python\nimport bpy\nimport math\n\nfor i in range(60):\n    angle = i * 0.3\n    x = 2 * math.cos(angle)\n    y = 2 * math.sin(angle)\n    z = i * 0.1\n    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.15, location=(x, y, z))\n    bpy.context.active_object.name = \"Helice_\" + str(i)\n```\nx et y viennent de cos et sin, ce qui dessine un cercle, et z monte à chaque tour : ça fait une hélice. Change le 2 pour le rayon."
+  },
+  {
+    "demande": "Place 12 cubes en cercle",
+    "reponse": "```python\nimport bpy\nimport math\n\nnombre = 12\nrayon = 4\nfor i in range(nombre):\n    angle = 2 * math.pi * i / nombre\n    x = rayon * math.cos(angle)\n    y = rayon * math.sin(angle)\n    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, 0.5), rotation=(0, 0, angle))\n    bpy.context.active_object.name = \"CubeCercle_\" + str(i)\n```\nOn divise le tour complet (2 fois pi) en 12 parts égales, et rotation=(0, 0, angle) tourne chaque cube vers l'extérieur."
+  },
+  {
+    "demande": "Fais une vague 3D avec une grille de cubes",
+    "reponse": "```python\nimport bpy\nimport math\n\ntaille = 10\nfor i in range(taille):\n    for j in range(taille):\n        hauteur = 1 + math.sin(i * 0.8) * math.cos(j * 0.8)\n        bpy.ops.mesh.primitive_cube_add(size=1, location=(i, j, hauteur / 2))\n        cube = bpy.context.active_object\n        cube.name = \"Vague_\" + str(i) + \"_\" + str(j)\n        cube.scale = (1, 1, hauteur)\n```\nUne double boucle crée la grille 10 x 10, et la hauteur de chaque colonne vient de sin et cos, ce qui forme une vague."
+  },
+  {
+    "demande": "Crée un bonhomme de neige avec un nez",
+    "reponse": "```python\nimport bpy\nimport math\n\ndef couleur(obj, r, g, b):\n    mat = bpy.data.materials.new(name=obj.name + \"_mat\")\n    mat.diffuse_color = (r, g, b, 1)\n    obj.data.materials.append(mat)\n\nparties = [(1.0, 1.0), (0.7, 2.3), (0.5, 3.3)]\nfor rayon, hauteur in parties:\n    bpy.ops.mesh.primitive_uv_sphere_add(radius=rayon, location=(0, 0, hauteur))\n    boule = bpy.context.active_object\n    boule.name = \"Boule\"\n    couleur(boule, 1, 1, 1)\n\nbpy.ops.mesh.primitive_cone_add(radius1=0.1, radius2=0, depth=0.5, location=(0.55, 0, 3.3), rotation=(0, math.radians(90), 0))\nnez = bpy.context.active_object\nnez.name = \"Nez\"\ncouleur(nez, 1, 0.4, 0)\n```\nTrois sphères blanches empilées, plus un cône orange tourné de 90 degrés pour le nez."
+  },
+  {
+    "demande": "Crée une maison simple",
+    "reponse": "```python\nimport bpy\n\ndef couleur(obj, r, g, b):\n    mat = bpy.data.materials.new(name=obj.name + \"_mat\")\n    mat.diffuse_color = (r, g, b, 1)\n    obj.data.materials.append(mat)\n\nbpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 1))\nmur = bpy.context.active_object\nmur.name = \"Murs\"\nmur.scale = (4, 4, 2)\ncouleur(mur, 0.9, 0.8, 0.6)\n\nbpy.ops.mesh.primitive_cone_add(radius1=3.2, radius2=0, depth=2, location=(0, 0, 3), vertices=4)\ntoit = bpy.context.active_object\ntoit.name = \"Toit\"\ntoit.rotation_euler = (0, 0, 0.7854)\ncouleur(toit, 0.6, 0.1, 0.1)\n```\nLes murs sont un cube de 4 x 4 x 2. Le toit est un cône à 4 côtés (une pyramide), tourné de 45 degrés pour s'aligner avec les murs."
+  }
+]
