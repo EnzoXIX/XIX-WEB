@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XIX</title>
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#eef0fb,#12111f);--carte:light-dark(#fff,#1d1b34);--texte:light-dark(#19172f,#eceafd);--accent:light-dark(#4b35d6,#a99bff);--sur:light-dark(#fff,#12111f);--bord:light-dark(#c9c5ee,#3a3760)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:14px;background:var(--fond);color:var(--texte);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
+h1{margin:0 0 10px;font:700 34px Georgia,serif;letter-spacing:5px;color:var(--accent)}
+h2{margin:22px 0 6px;font:700 20px Georgia,serif}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--carte);border:1px solid var(--accent);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+button.principal{background:var(--accent);color:var(--sur);font-weight:700}
+.ligne{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.ligne input[type=text],.ligne input[type=email],.ligne input[type=password]{flex:1;min-width:180px}
+.etat{min-height:1.5em;margin:4px 0}
+.erreur{color:light-dark(#b3261e,#ff8a80)}
+.carte{background:var(--carte);border:1px solid var(--bord);border-radius:12px;padding:10px 14px}
+#zone3d{display:block;width:100%;height:55vh;min-height:280px;border-radius:12px;border:1px solid var(--bord);background:#1a1a29}
+#apercu{display:none;width:100%;max-width:420px;border-radius:12px;border:1px solid var(--bord)}
+video{width:100%;max-width:640px;border-radius:12px}
+input[type=color]{padding:2px;width:48px;height:38px}
+textarea{width:100%;font-family:monospace}
+code{word-break:break-all}
+</style>
+</head>
+<body>
+<h1>XIX</h1>
+
+<section class="carte" id="compte">
+  <div id="visiteur">
+    <div class="ligne">
+      <input id="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email">
+      <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe (10 caractères minimum)" aria-label="Mot de passe">
+    </div>
+    <div class="ligne">
+      <button id="connexion" class="principal">Se connecter</button>
+      <button id="inscription">Créer un compte</button>
+    </div>
+  </div>
+  <div id="membre" hidden>
+    <div class="ligne"><strong id="qui"></strong> <span id="points"></span> <button id="deconnexion">Se déconnecter</button></div>
+    <details>
+      <summary>Clés API (pour utiliser XIX depuis tes propres programmes)</summary>
+      <div class="ligne"><input id="nomCle" type="text" maxlength="40" placeholder="Nom de la clé (par exemple : mon site)" aria-label="Nom de la clé"><button id="creerCle">Créer une clé</button></div>
+      <div id="nouvelleCle" class="carte" hidden></div>
+      <ul id="listeCles"></ul>
+    </details>
+  </div>
+  <div id="etatCompte" class="etat" role="status" aria-live="polite"></div>
+</section>
+
+<main id="appli" hidden>
+  <h2>Modèle 3D</h2>
+  <div class="ligne">
+    <input id="demande" type="text" maxlength="300" placeholder="Décris ton modèle : une table avec 4 pieds, une épée en cubes…" aria-label="Décris ton modèle">
+    <button id="creer" class="principal">Créer en 3D</button>
+    <button id="cube">Un cube</button>
+  </div>
+  <div id="etat" class="etat" role="status" aria-live="polite"></div>
+  <canvas id="zone3d" aria-label="Modèle 3D : glisse pour tourner, molette pour zoomer"></canvas>
+  <div class="ligne">
+    <label>Peinture <input id="couleur" type="color" value="#cc3333"></label>
+    <button id="peindre">Peindre tout</button>
+    <button id="vue">Recentrer la vue</button>
+    <button id="png">Télécharger l'image</button>
+    <button id="obj">Télécharger le modèle 3D (.obj)</button>
+    <button id="script">Voir le script Blender</button>
+  </div>
+  <img id="apercu" alt="Image du modèle 3D">
+  <details id="boiteScript" hidden><summary>Script Blender</summary><textarea id="code" rows="10" readonly></textarea></details>
+
+  <h2>Montage vidéo</h2>
+  <div class="ligne"><input id="fichierVideo" type="file" accept="video/*" aria-label="Vidéo à monter"></div>
+  <div class="ligne">
+    <input id="demandeVideo" type="text" maxlength="300" placeholder="Ce que tu veux : plus dynamique, style film, ajoute du suspense…" aria-label="Demande de montage">
+    <button id="planVideo" class="principal">Proposer un montage</button>
+  </div>
+  <div id="etatVideo" class="etat" role="status" aria-live="polite"></div>
+  <ul id="planListe"></ul>
+  <div class="ligne"><button id="rendreVideo" disabled>Rendre la vidéo (en temps réel)</button> <progress id="progres" max="1" value="0" hidden></progress></div>
+  <video id="sortie" controls hidden></video>
+  <div class="ligne"><button id="telVideo" hidden>Télécharger la vidéo</button></div>
+  <div class="ligne" id="sons"><span>Tester un son :</span></div>
+</main>
+
+<script src="xix.js"></script>
+<script src="compte.js"></script>
+<script src="modeleur3d.js"></script>
+<script src="xix3d.js"></script>
+<script src="montage.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let vue = null, plan = null, blobVideo = null;
+
+const dire = (id, texte, erreur) => { $(id).textContent = texte; $(id).className = "etat" + (erreur ? " erreur" : ""); };
+async function faire(bouton, zone, enCours, travail) {
+  bouton.disabled = true;
+  dire(zone, enCours);
+  try { await travail(); } catch (e) { dire(zone, e.message, true); }
+  bouton.disabled = false;
+}
+
+// ---------- Compte ----------
+function texteElement(tag, texte) { const e = document.createElement(tag); e.textContent = texte; return e; }
+async function majCles() {
+  const liste = await XIXCompte.listerCles();
+  $("listeCles").replaceChildren(...liste.map(c => {
+    const li = texteElement("li", c.nom + " (" + c.prefixe + "…) ");
+    const b = texteElement("button", "Supprimer");
+    b.onclick = async () => { await XIXCompte.supprimerCle(c.id); majCles(); };
+    li.append(b);
+    return li;
+  }));
+}
+async function majCompte() {
+  try {
+    const m = await XIXCompte.moi();
+    $("visiteur").hidden = true; $("membre").hidden = false; $("appli").hidden = false;
+    $("qui").textContent = m.email;
+    $("points").textContent = (m.limite - m.points_utilises) + " points restants aujourd'hui";
+    if (!vue) {
+      try { vue = XIX3D.creer($("zone3d")); XIX.importerExemples3D().catch(() => {}); dire("etat", "Prêt. Décris un modèle ou clique sur « Un cube »."); }
+      catch (e) { dire("etat", e.message, true); }
+    }
+    majCles().catch(() => {});
+  } catch {
+    $("visiteur").hidden = false; $("membre").hidden = true; $("appli").hidden = true;
+  }
+}
+$("connexion").onclick = () => faire($("connexion"), "etatCompte", "Connexion…", async () => {
+  await XIXCompte.connecter($("email").value, $("mdp").value); $("mdp").value = ""; dire("etatCompte", ""); await majCompte();
+});
+$("inscription").onclick = () => faire($("inscription"), "etatCompte", "Création du compte…", async () => {
+  await XIXCompte.inscrire($("email").value, $("mdp").value); $("mdp").value = ""; dire("etatCompte", "Compte créé."); await majCompte();
+});
+$("deconnexion").onclick = async () => { await XIXCompte.deconnecter(); location.reload(); };
+$("creerCle").onclick = () => faire($("creerCle"), "etatCompte", "Création de la clé…", async () => {
+  const k = await XIXCompte.creerCle($("nomCle").value);
+  $("nouvelleCle").replaceChildren(texteElement("div", k.avertissement), texteElement("code", k.cle));
+  $("nouvelleCle").hidden = false; $("nomCle").value = ""; dire("etatCompte", ""); await majCles();
+});
+
+// ---------- 3D ----------
+const majImage = () => { $("apercu").src = vue.image(); $("apercu").style.display = "block"; };
+const modeleExiste = () => { if (vue.liste().length === 0) { dire("etat", "Crée d'abord un modèle.", true); return false; } return true; };
+$("creer").onclick = () => {
+  const demande = $("demande").value.trim();
+  if (!demande) return dire("etat", "Écris d'abord ce que tu veux créer.", true);
+  faire($("creer"), "etat", "L'IA fabrique ton modèle…", async () => {
+    const n = await vue.decrire(demande); majImage(); majCompte();
+    dire("etat", "Modèle créé : " + n + " formes. Glisse pour tourner, molette pour zoomer.");
+  });
+};
+$("cube").onclick = () => { vue.cube($("couleur").value); majImage(); dire("etat", "Cube créé."); };
+$("peindre").onclick = () => { if (modeleExiste()) { vue.peindre($("couleur").value); majImage(); dire("etat", "Modèle peint."); } };
+$("vue").onclick = () => vue && vue.reinitialiserCamera();
+$("png").onclick = () => { if (modeleExiste()) { vue.telechargerImage("modele"); dire("etat", "Image téléchargée."); } };
+$("obj").onclick = () => {
+  if (!modeleExiste()) return;
+  vue.telechargerOBJ("modele");
+  dire("etat", "Modèle .obj téléchargé. Dans Blender : Fichier > Importer > Wavefront (.obj), axe vertical sur Z.");
+};
+$("script").onclick = () => {
+  const demande = $("demande").value.trim();
+  if (!demande) return dire("etat", "Écris d'abord ce que tu veux créer.", true);
+  faire($("script"), "etat", "L'IA écrit le script Blender…", async () => {
+    $("code").value = XIX.extraireCode(await XIX.creer3D(demande));
+    $("boiteScript").hidden = false; $("boiteScript").open = true; majCompte(); dire("etat", "Script prêt.");
+  });
+};
+
+// ---------- Montage vidéo ----------
+Montage.SONS.forEach(nom => {
+  const b = texteElement("button", nom);
+  b.onclick = () => Montage.ecouterSon(nom);
+  $("sons").append(b);
+});
+$("planVideo").onclick = () => faire($("planVideo"), "etatVideo", "L'IA regarde ta vidéo…", async () => {
+  const f = $("fichierVideo").files[0];
+  if (!f) throw new Error("Choisis d'abord une vidéo.");
+  const demande = $("demandeVideo").value.trim() || "Rends ce montage plus dynamique.";
+  plan = await XIX.planMontage(demande, f);
+  const nettoye = Montage.verifierPlan(plan, await new Promise((ok, non) => {
+    const v = document.createElement("video"); v.preload = "metadata"; v.src = URL.createObjectURL(f);
+    v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); ok(v.duration); }; v.onerror = () => non(new Error("Vidéo illisible."));
+  }));
+  plan = nettoye;
+  $("planListe").replaceChildren(
+    ...nettoye.effets.map(e => texteElement("li", e.type + " de " + e.debut.toFixed(1) + " s à " + e.fin.toFixed(1) + " s" + (e.texte ? " : " + e.texte : ""))),
+    ...nettoye.sons.map(s => texteElement("li", "son " + s.type + " à " + s.debut.toFixed(1) + " s")));
+  $("rendreVideo").disabled = false; majCompte();
+  dire("etatVideo", "Plan prêt : " + nettoye.effets.length + " effets, " + nettoye.sons.length + " sons. Clique sur « Rendre la vidéo ».");
+});
+$("rendreVideo").onclick = () => faire($("rendreVideo"), "etatVideo", "Rendu en cours : garde cet onglet ouvert.", async () => {
+  const f = $("fichierVideo").files[0];
+  if (!f || !plan) throw new Error("Propose d'abord un montage.");
+  $("progres").hidden = false;
+  blobVideo = await Montage.rendre(f, plan, { onProgres: p => { $("progres").value = p; } });
+  $("sortie").src = URL.createObjectURL(blobVideo); $("sortie").hidden = false; $("telVideo").hidden = false; $("progres").hidden = true;
+  dire("etatVideo", "Vidéo prête.");
+});
+$("telVideo").onclick = () => blobVideo && Montage.telecharger(blobVideo, "ma-video");
+
+majCompte();
+</script>
+</body>
+</html>
