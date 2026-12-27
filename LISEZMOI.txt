@@ -1,0 +1,88 @@
+XIX — site en ligne (Cloudflare)
+================================
+
+CE QUE CONTIENT LE SITE
+-----------------------
+  Comptes        Pseudo + mot de passe (pas d'email obligatoire). Un code de secours est donné à l'inscription
+                 pour retrouver le compte si on oublie le mot de passe. Après 8 essais ratés : blocage 15 minutes.
+  Clés API       Jusqu'à 5 clés par compte (xix_...), pour utiliser XIX depuis d'autres programmes.
+  Points         60 points par jour et par compte (réglage LIMITE_JOUR) et 1 500 par jour pour tout le site
+                 (LIMITE_GLOBALE). Coût : code 1, modèle 3D 1, montage 3, image 10, retouche d'image 0.
+  Code           Scripts Roblox / Blender / JavaScript, avec boutons « Copier ».
+  Modèle 3D      Une phrase -> formes 3D à tourner, peindre, exporter en .obj ou en image. Script Blender sur demande.
+  Image          Une phrase -> image (désactivable : IMAGES_ACTIVEES).
+  Retouche       Éditeur d'image : chaque côté de 400 à 2450 pixels (redimensionner, tourner, miroir, luminosité,
+                 contraste, noir et blanc, annuler, PNG / JPEG / WebP). Gratuit, tout se passe dans le navigateur.
+  Montage vidéo  L'IA propose fondus, flashs, zooms, textes et sons ; rendu en temps réel en .webm.
+  L'IA se corrige : si sa réponse est invalide, le serveur lui donne une seconde chance. En cas de panne
+                 passagère d'OpenRouter (erreur 503...), il réessaie 2 fois et explique clairement le problème.
+
+METTRE EN LIGNE
+---------------
+  1. Dézippe. Sur github.com, ouvre ton dépôt XIX-WEB.
+  2. Supprime les anciens fichiers (src, public, wrangler.jsonc...), puis « Add file > Upload files ».
+  3. Fais glisser ENSEMBLE les dossiers src et public + les fichiers wrangler.jsonc, schema.sql et LISEZMOI.txt.
+     (Glisser les dossiers garde leur structure. Ne choisis pas les fichiers un par un.)
+  4. « Commit changes » : Cloudflare met le site à jour tout seul en une ou deux minutes.
+  Dans le dépôt, tu dois voir à la racine : src, public, wrangler.jsonc, schema.sql.
+
+CE QUI EST DÉJÀ PRÊT DANS TON COMPTE CLOUDFLARE
+-----------------------------------------------
+  - La base de données « xix-db » (comptes, clés, points), déjà reliée dans wrangler.jsonc.
+    Elle appartient à TON compte Cloudflare : sur un autre compte, il faudrait la recréer (schema.sql).
+  - Le secret OPENROUTER_KEY (ta clé OpenRouter). Ne l'écris jamais dans un fichier du dépôt.
+
+RÉGLAGES FACULTATIFS (Cloudflare > ton projet > Settings > Variables and Secrets)
+-------------------------------------------------------------------------------
+  MODELE_TEXTE     modèle OpenRouter pour le code (par défaut : openrouter/free, parfois saturé)
+  MODELE_VISION    modèle qui comprend les images (analyse de vidéos)
+  MODELE_IMAGE     modèle de création d'images
+  MODELE_SECOURS   modèle de remplacement si le principal est en panne
+  Dans wrangler.jsonc : IMAGES_ACTIVEES, LIMITE_JOUR, LIMITE_GLOBALE (si tu les mets aussi dans Cloudflare,
+  c'est celui du fichier qui gagne).
+
+UTILISER LA CLÉ API DEPUIS UN PROGRAMME
+---------------------------------------
+  POST https://TON-SITE/api/chat
+  En-tête   Authorization: Bearer xix_...
+  Corps     {"messages":[{"role":"user","content":"Écris un script Roblox simple"}]}
+
+LIMITES
+-------
+  - Pas d'envoi d'emails : sans le code de secours, un compte ne peut pas être récupéré.
+  - Le rendu vidéo se fait en temps réel et les filtres de couleur ne marchent pas dans Safari.
+  - La qualité du code et des scènes dépend du modèle choisi : un modèle gratuit se trompe plus.
+
+
+CORRECTION DE DÉPLOIEMENT (27/12/2026)
+-------------------------------------
+IMPORTANT : le dépôt GitHub doit avoir cette structure DIRECTEMENT à sa racine :
+  wrangler.jsonc
+  schema.sql
+  src/index.js
+  src/auth.js
+  src/ia.js
+  src/util.js
+  public/index.html
+  public/...
+
+Ne laisse PAS tous ces éléments dans un sous-dossier supplémentaire nommé « XIX-site ».
+Si le dépôt contient bien un dossier « XIX-site » qui contient lui-même src, public et wrangler.jsonc,
+règle le Root directory du projet Cloudflare sur « XIX-site ». Sinon, laisse Root directory vide (racine du dépôt).
+
+Dans Cloudflare Workers & Pages > ton Worker « xix-web » > Settings > Variables and Secrets :
+  - Type : Secret
+  - Name : OPENROUTER_KEY (exactement, en majuscules)
+  - Value : ta clé API OpenRouter complète (elle doit être enregistrée, pas seulement le nom)
+  - Enregistre puis clique Deploy.
+Ne colle JAMAIS la clé dans GitHub, dans wrangler.jsonc, dans le code ou dans une capture d'écran.
+Si le secret existe déjà mais que l'erreur continue, vérifie que tu es dans le Worker « xix-web »
+ET dans l'environnement Production utilisé par le site. Un secret ajouté à un autre Worker ou à Preview
+n'est pas automatiquement disponible dans Production.
+
+Commande de déploiement si tu utilises un terminal depuis la racine du dépôt :
+  npx wrangler deploy
+
+Le fichier wrangler.jsonc indique maintenant explicitement « ./src/index.js » et déclare
+OPENROUTER_KEY comme secret requis. Ainsi, Wrangler peut signaler une clé absente au déploiement.
+Le code ne peut pas créer ou deviner cette clé : elle doit être ajoutée dans Cloudflare.
